@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=DotGothic16&display=swap">
 <style>
-/* 電子ペーパーの4色（黒・白・赤・黄）を基調に、作品を「何で渡すか」の4つの棚に並べる */
+/* 電子ペーパーの4色（黒・白・赤・黄）を基調に、作品を棚に分けて並べる */
 :root {
   --paper: #e4e4de;
   --surface: #f2f2ee;
@@ -100,7 +100,7 @@ footer { border-top: 1px solid var(--line); padding-top: 16px; color: var(--mute
       <h1>yannsi<br>工作室<span class="dot">.</span></h1>
       <p class="lead">ネットに頼らず、画面・音・紙・カメラで情報をやりとりする仕組みを、一から作って試しています。どれもスマホのブラウザで開けます。</p>
       <ul class="rules">
-        <li>映像や音は、端末の中だけで処理して外に送らない</li>
+        <li>映像や音は、端末の中だけで処理して外に送らない（「声で受付」だけは別）</li>
         <li>多くはホーム画面に置けて、電波のない所でも開ける</li>
         <li>実物の電子ペーパーやスマホで試して、直す</li>
       </ul>
@@ -129,6 +129,13 @@ footer { border-top: 1px solid var(--line); padding-top: 16px; color: var(--mute
           <div class="links"><a href="https://yannsi.github.io/ugoku-qr/">開く</a><a class="repo" href="https://github.com/yannsi/ugoku-qr">GitHub</a></div>
         </div>
       </li>
+      <li class="work">
+        <div class="name"><h3><a href="https://yannsi.github.io/kyoku-qr/">曲QR</a></h3><div class="uses"><span>カメラ</span><span>スピーカー</span></div></div>
+        <div class="body">
+          <p>文字で書いた楽譜を、1枚のQRコードに入れます。読み取った端末が楽譜から音を作って鳴らすので、ネットがなくても曲を渡せます。パートを重ねた曲も作れます。</p>
+          <div class="links"><a href="https://yannsi.github.io/kyoku-qr/">開く</a><a class="repo" href="https://github.com/yannsi/kyoku-qr">GitHub</a></div>
+        </div>
+      </li>
     </ul>
   </section>
 
@@ -141,6 +148,14 @@ footer { border-top: 1px solid var(--line); padding-top: 16px; color: var(--mute
           <p>高齢の方でも読める大きな字の<b>週間予定表</b>と、伝えたいことを書いた<b>メモ</b>を作り、印刷して冷蔵庫に貼ったり、リンクで家族に送ったりできます。受け取った人には中身と「印刷する」ボタンだけが出ます。メモの持ち物は、受け取った人が指でチェックできます。</p>
           <p class="fact">中身は <b>リンクの中だけ</b>に入り、どこにも保存されません。予定表は <b>A4横</b>、メモは <b>A4縦</b>で印刷</p>
           <div class="links"><a href="https://yannsi.github.io/yotei-hyo/">開く</a><a class="repo" href="https://github.com/yannsi/yotei-hyo">GitHub</a></div>
+        </div>
+      </li>
+      <li class="work">
+        <div class="name"><h3><a href="https://yannsi.github.io/kyureki-calendar/">大きな字の旧暦カレンダー</a></h3><div class="uses"><span>印刷</span><span>リンク</span></div></div>
+        <div class="body">
+          <p>旧暦の日付と、旧正月・シーミー・旧盆などの沖縄の行事が入ったカレンダーです。命日や御願など、家の日も足せます。1か月ずつのほか、12か月まとめてや、1年の行事一覧も印刷できます。</p>
+          <p class="fact"><b>2022〜2069年</b>まで。用紙は <b>A4・A3の縦</b></p>
+          <div class="links"><a href="https://yannsi.github.io/kyureki-calendar/">開く</a><a class="repo" href="https://github.com/yannsi/kyureki-calendar">GitHub</a></div>
         </div>
       </li>
     </ul>
@@ -205,6 +220,42 @@ footer { border-top: 1px solid var(--line); padding-top: 16px; color: var(--mute
         <div class="body">
           <p>AIが指の位置を読み取り、親指と人差し指をつまむと空中に線が描けます。同じ仕組みで、指の本数でコードを選んで弦をかき鳴らす「空中ギター」と、机に置いた紙の鍵盤をたたくと鳴る「紙のピアノ」も作りました。</p>
           <div class="links"><a href="https://yannsi.github.io/te-de-egaku/">手で描く</a><a href="https://yannsi.github.io/te-de-egaku/guitar/">空中ギター</a><a href="https://yannsi.github.io/te-de-egaku/paper/">紙のピアノ</a><a class="repo" href="https://github.com/yannsi/te-de-egaku">GitHub</a></div>
+        </div>
+      </li>
+      <li class="work">
+        <div class="name"><h3><a href="https://yannsi.github.io/kousakushitsu/kuuchu-sen/">空中に線を張る</a></h3><div class="uses"><span>カメラ</span><span>スピーカー</span></div></div>
+        <div class="body">
+          <p>両手の親指と人差し指でつまんで引きはなすと、空中に光る線が張れます。人差し指ではじくと、琉球音階で鳴ります。カメラがなくても、マウスや指で試せます。</p>
+          <div class="links"><a href="https://yannsi.github.io/kousakushitsu/kuuchu-sen/">開く</a><a class="repo" href="https://github.com/yannsi/kousakushitsu/tree/main/kuuchu-sen">GitHub</a></div>
+        </div>
+      </li>
+      <li class="work">
+        <div class="name"><h3><a href="https://yannsi.github.io/te-de-hiraku/">手でひらく</a></h3><div class="uses"><span>カメラ</span></div></div>
+        <div class="body">
+          <p>ピースや親指を上に向けた形を1秒続けると、形ごとに決めたサイトが開きます。</p>
+          <div class="links"><a href="https://yannsi.github.io/te-de-hiraku/">開く</a><a class="repo" href="https://github.com/yannsi/te-de-hiraku">GitHub</a></div>
+        </div>
+      </li>
+      <li class="work">
+        <div class="name"><h3><a href="https://yannsi.github.io/te-de-tomosu/">手でともす</a></h3><div class="uses"><span>カメラ</span><span>Pico W</span></div></div>
+        <div class="body">
+          <p>手をパーにすると、USBでつないだ小さなマイコン（Raspberry Pi Pico W）のLEDがつき、グーで消えます。つまんで左右に動かすと、サーボが回ります。Pico Wがなくても、画面の電球で試せます。</p>
+          <p class="note">Pico Wにつなぐには、パソコンかAndroidのChromeが要ります。</p>
+          <div class="links"><a href="https://yannsi.github.io/te-de-tomosu/">開く</a><a class="repo" href="https://github.com/yannsi/te-de-tomosu">GitHub</a></div>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="s-net">
+    <div class="shelf"><h2 id="s-net">ネットのAIに頼む</h2><p>ここだけは、声を外のAIに送る試作</p></div>
+    <ul class="works">
+      <li class="work">
+        <div class="name"><h3><a href="https://yannsi.github.io/koe-de-uketsuke/">声で受付</a></h3><div class="uses"><span>マイク</span><span>スピーカー</span><span>ネット</span></div></div>
+        <div class="body">
+          <p>話しかけると、AIが用件を聞き取って受付票にまとめます。通院の予約・変更・取り消し・伝言・新しい相談の5種類を受け付けます。</p>
+          <p class="note">試作中のため、使うには合言葉が要ります。声はGoogleのAI（Gemini）に送られるので、本物の名前や情報は話さないでください。</p>
+          <div class="links"><a href="https://yannsi.github.io/koe-de-uketsuke/">開く</a><a class="repo" href="https://github.com/yannsi/koe-de-uketsuke">GitHub</a></div>
         </div>
       </li>
     </ul>
