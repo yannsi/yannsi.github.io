@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>海の時計</title>
+<meta name="description" content="那覇の海の今を、大きな文字と絵で見せる時計。潮、天気予報、旧暦と沖縄の行事。">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0c2a38">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="海の時計">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+@font-face{font-family:"BIZ UDPGothic";font-weight:400;font-display:swap;src:url(g4.woff2) format("woff2")}
+@font-face{font-family:"BIZ UDPGothic";font-weight:700;font-display:swap;src:url(g7.woff2) format("woff2")}
+@font-face{font-family:"BIZ UDPGothic";font-weight:400;font-display:swap;src:url(l4.woff2) format("woff2");unicode-range:U+0000-00FF}
+@font-face{font-family:"BIZ UDPGothic";font-weight:700;font-display:swap;src:url(l7.woff2) format("woff2");unicode-range:U+0000-00FF}
+@font-face{font-family:"BIZ UDPMincho";font-weight:400;font-display:swap;src:url(m4.woff2) format("woff2")}
+:root{color-scheme:dark;--deep:#0c2a38;--shell:#f4ead6;--hibi:#ff8a70}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--deep);color:var(--shell);font:16px/1.55 "BIZ UDPGothic","Hiragino Sans","Yu Gothic",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:1px solid #f4ead655;border-radius:22px;min-height:44px;padding:0 16px;cursor:pointer;white-space:nowrap}
+button[aria-pressed=true]{background:var(--shell);color:var(--deep)}
+:focus-visible{outline:3px solid var(--hibi);outline-offset:2px}
+</style></head><body>
+<style>
+#view{position:relative;flex:1;min-height:0}
+#sea{position:absolute;inset:0;width:100%;height:100%;display:block}
+#say{position:absolute;top:calc(clamp(16px,3.5vh,36px) + env(safe-area-inset-top,0px));right:max(14px,3.5vw);margin:0;writing-mode:vertical-rl;font:400 clamp(23px,min(3.4vh,6.8vw),50px)/1.4 "BIZ UDPMincho","Hiragino Mincho ProN","Yu Mincho",serif;height:50%;letter-spacing:.06em}
+#say span{display:block;white-space:nowrap}#say .in{margin-top:1.6em}#say span:not(.in)~span:not(.in){margin-right:.35em}
+#koyomi{position:absolute;top:calc(clamp(16px,3.5vh,36px) + env(safe-area-inset-top,0px));left:max(16px,4vw);margin:0;writing-mode:vertical-rl;font-size:clamp(18px,min(2.6vh,5vw),32px);line-height:1.5;letter-spacing:.04em;white-space:nowrap}
+#num{position:absolute;left:12px;right:12px;bottom:10px;margin:0;padding:10px 14px;background:#0c2a38ee;color:var(--shell);border-radius:10px;font-size:14px}
+body.full #ctl{display:none}
+#tip{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);margin:0;padding:10px 18px;border-radius:12px;background:#0c2a38d9;color:#fff;font-weight:700;font-size:18px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .8s}#tip.on{opacity:1}
+#sea{cursor:pointer}
+[hidden]{display:none!important}
+</style>
+<main id="view">
+<canvas id="sea" role="img" aria-label="今の那覇の海辺の景色"></canvas>
+<h1 id="say" aria-live="off"></h1>
+<p id="koyomi"></p>
+<p id="tip" role="status"></p>
+</main>
+<style>
+#ctl{padding:14px max(16px,4vw,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(16px,4vw,env(safe-area-inset-left));background:var(--shell);color:#10222c}
+#top{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:72px}
+#clock{margin:0;font-weight:700;font-size:clamp(34px,9.6vw,64px);line-height:1.1;white-space:nowrap}#clock small{font-size:.5em;margin-right:.25em}
+#wx{display:flex;align-items:center;gap:8px}#ic{width:clamp(48px,13vw,72px);height:auto;flex:none}#wx p{margin:0;line-height:1.25}
+#w1{display:block;font-size:clamp(22px,5.8vw,34px)}#w2{display:block;font-size:clamp(16px,4.2vw,22px)}
+#src{margin:0 0 6px;padding-bottom:6px;border-bottom:2px solid #0c4a6333;font-size:13px;line-height:1.4;color:#3b515c}
+#ev{margin:0;font-weight:700;font-size:clamp(23px,min(3.2vh,6.2vw),40px);line-height:1.3}
+#ask{margin:4px 0 0;font-size:clamp(21px,min(3vh,5.6vw),34px);line-height:1.4;min-height:2.8em}#ask span{display:inline-block}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.row button{min-height:58px;border:3px solid #0c4a63;border-radius:14px;color:#0c4a63;font-weight:700;font-size:clamp(18px,5.2vw,28px);padding:0 2px}
+.row button[aria-pressed=true]{background:#0c4a63;color:#fff}
+#ctl :focus-visible{outline-color:#c2401f}
+@media(min-width:800px){#ask{min-height:1.4em}}
+</style>
+<section id="ctl"><div id="top"><p id="clock"></p><div id="wx" hidden><canvas id="ic" width="144" height="144" aria-hidden="true"></canvas><p><b id="w1"></b><span id="w2"></span></p></div></div><p id="src"></p><p id="ev"></p><p id="ask"></p>
+<div class="row"><button id="now" aria-pressed="true">今の海</button><button id="fes">次の行事</button><button id="big">全画面</button></div>
+</section>
+<script>
+{
+const $=i=>document.getElementById(i),R=Math.PI/180,H=36e5,DAY=864e5,sin=d=>Math.sin(d*R),cos=d=>Math.cos(d*R);
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+// 潮: 気象庁 潮位表(那覇・天文潮位)の予測値に合わせた調和定数。[1時間あたりの角度, cos, sin]
+const TC=[117.69,[28.9841042,45.38,32.72],[30,-13.35,-20.4],[28.4397295,-5.16,9.44],[30.0821373,7.76,2.99],[15.0410686,-20.83,-8.31],[13.9430356,13.97,11.4],[14.9589314,-4.6,-5.4],[13.3986609,-1.62,3.16],[0.0410686,-9.49,-11.12],[0.0821373,-0.94,1.01],[57.9682084,0.31,0.14],[58.9841042,-0.0,-0.26],[57.4238337,-0.15,0.11],[27.9682084,-1.12,-0.99],[28.5125831,-1.21,1.53],[27.8953548,-1.39,-0.63],[29.5284789,-0.79,1.82],[29.9589333,-1.05,-0.99],[15.5854433,-0.83,0.89],[16.1391017,-1.3,-0.34],[14.4966939,0.18,-1.48],[1.0980331,0.9,-0.25],[0.5443747,0.39,-0.18],[29.4556253,-0.49,0.33]],T0=Date.UTC(2026,11,31,15);
+const tide=t=>{const h=(t-T0)/H;let s=TC[0];for(let i=1;i<TC.length;i++){const a=TC[i][0]*h*R;s+=TC[i][1]*Math.cos(a)+TC[i][2]*Math.sin(a)}return s};
+// 旧暦の月のはじまり [新暦, 月(負は閏)]
+const LM=[['2026-12-09',11],['2027-01-08',12],['2027-02-07',1],['2027-03-08',2],['2027-04-07',3],['2027-05-06',4],['2027-06-05',5],['2027-07-04',6],['2027-08-02',7],['2027-09-01',8],['2027-09-30',9],['2027-10-29',10],['2027-11-28',11],['2027-12-28',12],['2028-01-27',1],['2028-02-25',2],['2028-03-26',3],['2028-04-25',4],['2028-05-24',5],['2028-06-23',-5],['2028-07-22',6],['2028-08-20',7],['2028-09-19',8],['2028-10-18',9],['2028-11-16',10],['2028-12-16',11]];
+const F={mu:['ムーチー','月桃の葉で包んだ餅を作り、子どもの健康を願う日'],ug:['御願解き','火の神ヒヌカンが天に帰る日。一年のお礼をする'],so:['旧正月','旧暦の正月。船には大漁旗'],ju:['ジュウルクニチー','あの世の正月。お墓に重箱を供える'],si:['清明祭の入り','ここから半月ほど、家族でお墓に集まる季節'],ha:['浜下り','浜に下りて、手足を海の水で清める日'],yu:['ユッカヌヒー','ハーリーの日。爬竜船が海を走る'],ta:['七夕','お墓を掃除して、旧盆の支度をする日'],un:['旧盆のウンケー','夕方、先祖を家にお迎えする日'],uk:['旧盆のウークイ','夜、先祖をあの世へお送りする日'],jy:['十五夜','小豆をまぶした餅、フチャギを供える'],ka:['カジマヤー','数え九十七歳の長寿を、風車で祝う日'],tu:['トゥンジー','冬至。炊き込みごはんを仏壇やヒヌカンに供える']};
+const ASK={mu:'ムーチーは、おうちで作りましたか。',ug:'ヒヌカンには、何をお供えしましたか。',so:'旧正月のごちそうは、何でしたか。',ju:'重箱には、何を詰めましたか。',si:'シーミーには、何人くらい集まりましたか。',ha:'浜では、どんな貝を採りましたか。',yu:'ハーリーは、どこで見ましたか。',ta:'旧盆の支度で、忙しかったのは何ですか。',un:'ウンケージューシーは、どんな味でしたか。',uk:'エイサーは、見る方でしたか、踊る方でしたか。',jy:'フチャギは、好きですか。',ka:'カジマヤーのお祝いを、見たことはありますか。',tu:'トゥンジージューシーには、何を入れましたか。'};
+const SEA1=['子どものころ、どこの海で泳ぎましたか。','サバニに、乗ったことはありますか。','海では、どんな魚が釣れましたか。'],SEA2=['潮が引いたら、何を採りに行きましたか。','浜で、どんな遊びをしましたか。','カニを、つかまえたことはありますか。'];
+const EV=['2027-01-15mu','2027-01-31ug','2027-02-07so','2027-02-22ju','2027-04-05si','2027-04-09ha','2027-06-08yu','2027-08-08ta','2027-08-14un','2027-08-16uk','2027-09-15jy','2027-10-06ka','2027-12-22tu','2028-01-04mu','2028-01-20ug','2028-01-27so','2028-02-11ju','2028-03-28ha','2028-04-04si','2028-05-27yu','2028-08-26ta','2028-09-01un','2028-09-03uk','2028-10-03jy','2028-10-24ka','2028-12-21tu'].map(s=>({d:dn(s.slice(0,10)),k:s.slice(10)}));
+function dn(s){return Date.parse(s+'T00:00Z')/DAY}
+const day=t=>Math.floor((t+9*H)/DAY),d0=d=>d*DAY-9*H;
+const END=d0(dn('2028-12-30')),BEG=d0(dn('2026-12-09'));
+const KN='〇一二三四五六七八九',kan=n=>n<10?KN[n]:(n>19?KN[n/10|0]:'')+'十'+(n%10?KN[n%10]:'');
+
+// 太陽と月(低精度の式)
+function eq(l,b,e){const s=sin(b)*cos(e)+cos(b)*sin(e)*sin(l);return{ra:Math.atan2(sin(l)*cos(e)-Math.tan(b*R)*sin(e),cos(l))/R,de:Math.asin(s)/R}}
+function sky(t){
+ const n=t/DAY+2440587.5-2451545,e=23.439-4e-7*n,g=357.528+.9856003*n,L=280.46+.9856474*n,ls=L+1.915*sin(g)+.02*sin(2*g);
+ const M=134.963+13.064993*n,D=297.850+12.190749*n,Fm=93.272+13.22935*n,Lm=218.316+13.176396*n;
+ const lm=Lm+6.289*sin(M)+1.274*sin(2*D-M)+.658*sin(2*D)+.214*sin(2*M)-.186*sin(g)-.114*sin(2*Fm)+.059*sin(2*D-2*M)+.057*sin(2*D-g-M)+.053*sin(2*D+M);
+ const bm=5.128*sin(Fm)+.281*sin(M+Fm)+.278*sin(M-Fm)+.173*sin(2*D-Fm);
+ const st=280.4606+360.9856474*n+127.68,la=26.21,f=p=>{let h=((st-p.ra)%360+540)%360-180;p.h=h;p.alt=Math.asin(sin(la)*sin(p.de)+cos(la)*cos(p.de)*cos(h))/R;return p};
+ const s=f(eq(ls,0,e)),m=f(eq(lm,bm,e));
+ m.el=((lm-ls)%360+360)%360;
+ const da=s.ra-m.ra,chi=Math.atan2(cos(s.de)*sin(da),sin(s.de)*cos(m.de)-cos(s.de)*sin(m.de)*cos(da)),q=Math.atan2(sin(m.h),Math.tan(la*R)*cos(m.de)-sin(m.de)*cos(m.h));
+ m.tilt=chi-q;return{s,m}
+}
+const salt=t=>sky(t).s.alt+.833;
+function cross(t,dir){// 次(または前)の日の出・日の入り
+ let a=t,v=salt(t);const st=12*6e4*dir;
+ for(let i=0;i<130;i++){const b=a+st,w=salt(b);if(v*w<=0&&v!==w){let r=a+(b-a)*v/(v-w);return{t:r,rise:dir>0?w>v:v>w}}a=b;v=w}}
+function turn(t,dir){// 次(前)の満潮・干潮
+ const st=6*6e4*dir;let a=tide(t),b=tide(t+st),x=t+st;
+ for(let i=0;i<260;i++){const c=tide(x+st);if((b-a)*(c-b)<=0)return{t:x,hi:b>=a,v:b};a=b;b=c;x+=st}}
+const lunar=t=>{const d=day(t);let r;for(const[s,m]of LM)if(dn(s)<=d)r={m,d:d-dn(s)+1};return r&&d<dn('2028-12-31')&&r.d<31?r:null};
+const shio=d=>d<4||d>29||d>14&&d<18?'大潮':d===11||d===25?'長潮':d===12||d===26?'若潮':d>7&&d<11||d>21&&d<25?'小潮':'中潮';// 旧暦の日から
+const hrs=ms=>{const h=ms/H;if(h<.4)return'もうすぐ';if(h<.8)return'あと半時間ほど';const w=Math.floor(h+.25),f=h-w;return'あと'+kan(w)+'時間'+(f>.25?'半':'')+'ほど'};
+const since=ms=>{const h=ms/H;return h<.8?'まもなく':kan(Math.round(h))+'時間ほど'};
+
+function words(t){
+ const k=sky(t),nx=cross(t,1),pv=cross(t,-1),a=k.s.alt,o=[];
+ if(a>-.833){const len=nx.t-pv.t,p=(t-pv.t)/len,l=nx.t-t;
+  o.push(t-pv.t<.4*H?'いま、日が昇ったところ':p<.42?'日が昇って、'+since(t-pv.t):p<.58?'日がいちばん高いころ':l<.4*H?'もうすぐ、日が沈む':'日の入りまで、'+hrs(l));
+ }else{const l=nx.t-t,g=t-pv.t;
+  o.push(a>-7&&k.s.h>0?'日が沈んで、空に色が残る':a>-7?'東の空が、白みはじめた':g<l&&g<4.5*H?'日が沈んで、'+since(g):'日の出まで、'+hrs(l));}
+ const n=turn(t,1),p=turn(t,-1),up=n.hi,m=20*6e4;
+ o.push(n.t-t<m||t-p.t<m?((n.t-t<m?n.hi:p.hi)?'潮は、いま満ちきった':'潮は、いま引ききった'):t-p.t<1.6*H?(up?'潮が、満ちはじめた':'潮が、引きはじめた'):n.t-t<1.3*H?(up?'もうじき、満潮':'もうじき、干潮'):up?'潮が、満ちてくる':'潮が、引いていく');
+ const e=k.m.el,nm=e<8||e>352?'新月':e<35?'細い三日月ごろの月':e<80?'半月になる前の月':e<100?'上弦の半月':e<150?'ふくらんでいく月':e<172?'満月になる前の月':e<188?'満月':e<222?'満月を少し過ぎた月':e<260?'欠けていく月':e<280?'下弦の半月':e<325?'細くなっていく月':'明け方の細い月';
+ const ma=k.m.alt;o.push(nm==='新月'?'月は、見えない新月':nm+(ma<0?'は、海の下':ma<18?(k.m.h<0?'が、東に低く':'が、西に低く'):ma>55?'が、頭の上に':k.m.h<0?'が、昇っていく':'が、傾いていく'));
+ return{o,k,nx,pv,n,p}}
+
+// 色
+const hx=c=>[1,3,5].map(i=>parseInt(c.substr(i,2),16)),mix=(a,b,f)=>{a=hx(a);b=hx(b);return'#'+a.map((v,i)=>Math.round(v+(b[i]-v)*f).toString(16).padStart(2,'0')).join('')};
+const KEY=[[-18,'#070d24','#0f1a3b','#1b2d52','#0a1a33','#15405a'],[-8,'#16214d','#3a3b72','#84587f','#23305c','#3a5674'],[-2,'#2f4480','#8a6a98','#f0946a','#5b5288','#c08a86'],[4,'#5590c6','#b6bfcc','#ffc583','#4a7fa8','#a9c9b8'],[15,'#3f9fd6','#86cbe6','#d6eef0','#1478ae','#66d3c8'],[60,'#2f98d6','#6cc0e5','#c6e9ef','#0f72ad','#62d8cc']];
+const pal=a=>{let i=0;while(i<KEY.length-2&&a>KEY[i+1][0])i++;const p=KEY[i],q=KEY[i+1],f=Math.max(0,Math.min(1,(a-p[0])/(q[0]-p[0])));return[1,2,3,4,5].map(j=>mix(p[j],q[j],f))};
+const rnd=n=>{const x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x)};
+
+const cv=$('sea'),c=cv.getContext('2d');let W=0,Ht=0,lit=1;
+const L=(col,k=.74)=>mix(mix(col,'#0c1630',k),col,lit);
+const P=(col,f)=>{c.fillStyle=col;c.beginPath();f();c.closePath();c.fill()};
+const E=(x,y,a,b,col,r=0)=>{c.fillStyle=col;c.beginPath();c.ellipse(x,y,a,b,r,0,7);c.fill()};
+const line=(col,w,f)=>{c.strokeStyle=col;c.lineWidth=w;c.lineCap='round';c.beginPath();f();c.stroke()};
+
+function moonAt(x,y,r,m,bg){
+ c.save();c.translate(x,y);
+ if(lit<.6){const g=c.createRadialGradient(0,0,r,0,0,r*4);const i=(1-cos(m.el))/2;g.addColorStop(0,`rgba(230,236,255,${.28*i*(1-lit)})`);g.addColorStop(1,'rgba(230,236,255,0)');c.fillStyle=g;c.fillRect(-r*4,-r*4,r*8,r*8)}
+ c.rotate(-m.tilt-Math.PI/2);// +x が太陽の側... 上から反時計回りの角
+ c.rotate(0);c.globalAlpha=1-lit*.35;
+ if(lit<.5)E(0,0,r,r,mix(bg,'#ffffff',.07));
+ c.fillStyle='#fff8e4';c.beginPath();c.arc(0,0,r,-Math.PI/2,Math.PI/2);const k=cos(m.el);c.ellipse(0,0,r*Math.abs(k),r,0,Math.PI/2,-Math.PI/2,k>0);c.fill();c.restore()}
+
+function rock(x,by,w,h,cut){// 波に足もとを削られた岩
+ c.save();c.beginPath();c.rect(0,0,W,cut);c.clip();
+ const sh=()=>{c.moveTo(x-w*.27,by);c.bezierCurveTo(x-w*.2,by-h*.2,x-w*.24,by-h*.3,x-w*.5,by-h*.42);c.bezierCurveTo(x-w*.62,by-h*.6,x-w*.42,by-h*.86,x-w*.2,by-h*.9);c.bezierCurveTo(x,by-h*1.06,x+w*.25,by-h*.98,x+w*.36,by-h*.8);c.bezierCurveTo(x+w*.6,by-h*.7,x+w*.58,by-h*.46,x+w*.42,by-h*.4);c.bezierCurveTo(x+w*.2,by-h*.3,x+w*.2,by-h*.15,x+w*.3,by)};
+ P(L('#8d8371'),sh);c.save();c.beginPath();sh();c.clip();
+ E(x+w*.22,by-h*.3,w*.42,h*.36,L('#665d52'));c.fillStyle=L('#4d4a45');c.fillRect(x-w,by-h*.3,w*2,h*.3);
+ E(x-w*.08,by-h*.97,w*.42,h*.13,L('#4f8c4a'));E(x+w*.24,by-h*.88,w*.2,h*.1,L('#3f7843'));E(x-w*.3,by-h*.6,w*.1,h*.05,L('#a89e8a'));E(x+w*.02,by-h*.7,w*.13,h*.04,L('#a89e8a'));
+ c.restore();c.restore()}
+
+function sabani(x,y,s,tilt,flag,T){
+ c.save();c.translate(x,y);c.rotate(tilt);
+ P(L('#6b4128'),()=>{c.moveTo(-s,-s*.2);c.quadraticCurveTo(-s*.3,-s*.02,s*.5,-s*.08);c.quadraticCurveTo(s*.85,-s*.13,s*1.05,-s*.34);c.quadraticCurveTo(s*.85,s*.16,s*.3,s*.16);c.lineTo(-s*.6,s*.16);c.quadraticCurveTo(-s*.9,s*.1,-s,-s*.2)});
+ P(L('#3f2416'),()=>{c.moveTo(-s*.7,s*.12);c.quadraticCurveTo(0,s*.05,s*.8,s*.02);c.quadraticCurveTo(s*.6,s*.16,s*.3,s*.16);c.lineTo(-s*.6,s*.16)});
+ line(L('#d9a877'),s*.035,()=>{c.moveTo(-s,-s*.2);c.quadraticCurveTo(-s*.3,-s*.02,s*.5,-s*.08);c.quadraticCurveTo(s*.85,-s*.13,s*1.05,-s*.34)});
+ if(flag)[[-.6,'#e23b3b','#ffd84a'],[0,'#1f7fc4','#ffffff'],[.55,'#f2a51f','#e23b3b']].forEach(([p,a,b],i)=>{const u=p*s,wv=Math.sin(T*2+i)*s*.04;line(L('#caa06a'),s*.03,()=>{c.moveTo(u,-s*.05);c.lineTo(u,-s*.95)});P(L(a),()=>{c.moveTo(u,-s*.95);c.quadraticCurveTo(u+s*.2,-s*.95+wv*2,u+s*.42,-s*.92+wv);c.lineTo(u+s*.42,-s*.6+wv);c.quadraticCurveTo(u+s*.2,-s*.6-wv,u,-s*.62)});E(u+s*.21,-s*.77+wv*.5,s*.08,s*.08,L(b))});
+ c.restore()}
+
+const box=(x,y,w,h,col)=>{c.fillStyle=L(col);c.fillRect(x,y,w,h)};
+const steam=(x,y,u,T)=>{for(let i=-1;i<2;i++)line(`rgba(255,255,255,${.5})`,u*.05,()=>{for(let j=0;j<9;j++){const yy=y-j*u*.09,xx=x+i*u*.22+Math.sin(j*.8+T*1.5+i)*u*.05;j?c.lineTo(xx,yy):c.moveTo(xx,yy)}})};
+const OBJ={// 石垣の上に現れるもの。u=大きさ, 足もとが (x,y)
+ mu(x,y,u,T){line(L('#7a5230'),u*.06,()=>{c.moveTo(x-u*.8,y);c.lineTo(x-u*.8,y-u*1.15);c.moveTo(x+u*.8,y);c.lineTo(x+u*.8,y-u*1.15)});line(L('#d8c08a'),u*.035,()=>{c.moveTo(x-u*.8,y-u*1.1);c.quadraticCurveTo(x,y-u*.92,x+u*.8,y-u*1.1)});
+  for(let i=-2;i<3;i++){const a=x+i*u*.29,b=y-u*(1-.03*i*i*-1),w=Math.sin(T*1.3+i)*.05;c.save();c.translate(a,b);c.rotate(w);P(L('#4f8f3f'),()=>{c.moveTo(-u*.05,0);c.lineTo(u*.05,0);c.lineTo(u*.11,u*.14);c.lineTo(u*.1,u*.62);c.lineTo(-u*.1,u*.62);c.lineTo(-u*.11,u*.14)});box(0,u*.14,u*.1,u*.48,'#3c7534');line(L('#e6d3a0'),u*.03,()=>{c.moveTo(-u*.1,u*.24);c.lineTo(u*.1,u*.24);c.moveTo(-u*.1,u*.46);c.lineTo(u*.1,u*.46)});c.restore()}},
+ ug(x,y,u,T){P(L('#f5f3ee'),()=>{c.moveTo(x-u*.4,y-u*.4);c.lineTo(x+u*.4,y-u*.4);c.lineTo(x+u*.28,y);c.lineTo(x-u*.28,y)});P(L('#cfd3d6'),()=>{c.moveTo(x+u*.1,y-u*.4);c.lineTo(x+u*.4,y-u*.4);c.lineTo(x+u*.28,y);c.lineTo(x+u*.06,y)});E(x,y-u*.4,u*.4,u*.07,L('#b9b2a6'));steam(x,y-u*.5,u,T)},
+ so(x,y,u){box(x-u*.45,y-u*.12,u*.9,u*.12,'#b98a54');E(x,y-u*.25,u*.38,u*.15,L('#fbf7ee'));E(x,y-u*.47,u*.27,u*.12,L('#fffdf6'));E(x,y-u*.66,u*.13,u*.12,L('#f08a24'));line(L('#4f8f3f'),u*.04,()=>{c.moveTo(x,y-u*.77);c.lineTo(x+u*.12,y-u*.86)})},
+ ju(x,y,u){[0,1,2].forEach(i=>{box(x-u*.55,y-u*(.27*(i+1)),u*1.1,u*.25,'#a62822');box(x+u*.15,y-u*(.27*(i+1)),u*.4,u*.25,'#7d1b1a')});box(x-u*.6,y-u*.92,u*1.2,u*.12,'#c23a2e');E(x-u*.15,y-u*.86,u*.09,u*.035,L('#f0c75a'))},
+ ha(x,y,u){P(L('#c79a5b'),()=>{c.moveTo(x-u*.55,y-u*.45);c.lineTo(x+u*.55,y-u*.45);c.lineTo(x+u*.4,y);c.lineTo(x-u*.4,y)});for(let i=-3;i<4;i++)line(L('#98703d'),u*.03,()=>{c.moveTo(x+i*u*.14,y-u*.44);c.lineTo(x+i*u*.11,y-u*.02)});line(L('#98703d'),u*.06,()=>{c.arc(x,y-u*.42,u*.5,Math.PI,0)});[[-.3,'#f6d8cc'],[-.02,'#e9e2d2'],[.26,'#f1b9a4']].forEach(([p,a])=>E(x+p*u,y-u*.5,u*.17,u*.12,L(a)))},
+ yu(x,y,u,T){for(let i=-1;i<2;i++){c.save();c.translate(x+i*u*.3,y);c.rotate(i*.22);line(L('#7a5230'),u*.06,()=>{c.moveTo(0,0);c.lineTo(0,-u*1.1)});P(L(['#e23b3b','#f2c230','#1f8a5a'][i+1]),()=>{c.moveTo(-u*.06,-u*.7);c.lineTo(u*.06,-u*.7);c.lineTo(u*.11,-u*1.2);c.lineTo(-u*.11,-u*1.2)});c.restore()}},
+ ta(x,y,u,T){line(L('#5f9a4b'),u*.05,()=>{c.moveTo(x,y);c.quadraticCurveTo(x,y-u,x+u*.4,y-u*1.5)});['#e85a71','#f2c230','#5aa9e6','#f4f0e6','#8f6cc4'].forEach((a,i)=>{const f=i/5,px=x+f*f*u*.4+(i%2?-.3:.26)*u,py=y-u*(.55+f);line(L('#5f9a4b'),u*.025,()=>{c.moveTo(x+f*f*u*.3,py-u*.05);c.lineTo(px,py)});c.save();c.translate(px,py);c.rotate(Math.sin(T*1.6+i)*.18);box(-u*.06,0,u*.12,u*.32,a);c.restore()})},
+ un(x,y,u,T){[-.42,.42].forEach((p,i)=>{const a=x+p*u,g=c.createRadialGradient(a,y-u*.6,0,a,y-u*.6,u*.95);g.addColorStop(0,`rgba(255,205,120,${.75-.45*lit})`);g.addColorStop(1,'rgba(255,205,120,0)');c.fillStyle=g;c.fillRect(a-u,y-u*1.6,u*2,u*1.7);line(L('#5a3a22'),u*.05,()=>{c.moveTo(a-u*.2,y);c.lineTo(a,y-u*.2);c.lineTo(a+u*.2,y)});E(a,y-u*.6,u*.27,u*.4,'#ffe9bd');for(let j=-2;j<3;j++)line('#d9a765',u*.018,()=>{const w=u*.27*Math.sqrt(1-(j*.17/.42)**2);c.moveTo(a-w,y-u*(.6+j*.15));c.lineTo(a+w,y-u*(.6+j*.15))});box(a-u*.12,y-u*1.03,u*.24,u*.07,'#3b2417');box(a-u*.12,y-u*.24,u*.24,u*.07,'#3b2417')})},
+ jy(x,y,u){P(L('#b98a54'),()=>{c.moveTo(x-u*.6,y-u*.35);c.lineTo(x+u*.6,y-u*.35);c.lineTo(x+u*.5,y-u*.25);c.lineTo(x+u*.25,y-u*.25);c.lineTo(x+u*.3,y);c.lineTo(x-u*.3,y);c.lineTo(x-u*.25,y-u*.25);c.lineTo(x-u*.5,y-u*.25)});[[-.32,0],[0,0],[.32,0],[-.16,.2],[.16,.2]].forEach(([a,b],i)=>{const X=x+a*u,Y=y-u*(.46+b);E(X,Y,u*.2,u*.12,L('#f3e8dc'));for(let j=0;j<7;j++)E(X+(rnd(i*9+j)-.5)*u*.3,Y+(rnd(i*7+j+3)-.5)*u*.15,u*.045,u*.032,L('#7b2f35'))})},
+ ka(x,y,u,T){[[-.5,.9,'#e23b3b','#ffd84a'],[.08,1.25,'#1f9fd4','#ffffff'],[.6,.8,'#f2a51f','#e85a91']].forEach(([p,h,a,b],i)=>{const X=x+p*u,Y=y-h*u;line(L('#caa06a'),u*.05,()=>{c.moveTo(X,y);c.lineTo(X,Y)});c.save();c.translate(X,Y);c.rotate(T*(1.4+i*.4));for(let j=0;j<4;j++){c.rotate(Math.PI/2);P(L(j%2?a:b),()=>{c.moveTo(0,0);c.lineTo(u*.36,0);c.lineTo(u*.2,u*.2)})}E(0,0,u*.05,u*.05,L('#5a3a22'));c.restore()})},
+ tu(x,y,u,T){P(L('#2f6f95'),()=>{c.moveTo(x-u*.52,y-u*.45);c.lineTo(x+u*.52,y-u*.45);c.quadraticCurveTo(x+u*.42,y-u*.06,x+u*.2,y-u*.06);c.lineTo(x+u*.2,y);c.lineTo(x-u*.2,y);c.lineTo(x-u*.2,y-u*.06);c.quadraticCurveTo(x-u*.42,y-u*.06,x-u*.52,y-u*.45)});E(x,y-u*.47,u*.52,u*.17,L('#e6cf9c'));[[-.2,'#a78bb0'],[.12,'#e58a3c'],[.28,'#5f9a4b'],[-.02,'#8a5a3a']].forEach(([p,a],i)=>E(x+p*u,y-u*(.5+.04*(i%2)),u*.08,u*.05,L(a)));steam(x,y-u*.65,u,T)}
+};OBJ.si=OBJ.ju;OBJ.uk=OBJ.un;
+
+function draw(t,T){
+ const k=sky(t),a=k.s.alt,[s1,s2,s3,w1,w2]=pal(a);lit=Math.max(0,Math.min(1,(a+9)/19));
+ const hz=Ht*.54,lv=tide(t),br=still?0:Math.sin(T*.55)*Ht*.0035,yw=Ht*(.665+(lv+30)/270*.215)+br,S=Math.min(Ht,W*1.7);
+ let g=c.createLinearGradient(0,0,0,hz);g.addColorStop(0,s1);g.addColorStop(.6,s2);g.addColorStop(1,s3);c.fillStyle=g;c.fillRect(0,0,W,hz+1);
+ const na=Math.max(0,Math.min(1,(-a-5)/9));if(na)for(let i=0;i<150;i++){c.globalAlpha=na*(.35+.6*rnd(i+400))*(still?1:.8+.2*Math.sin(T*1.5+i));c.fillStyle='#fff';const r=rnd(i+900)*1.3+.5;const x=((rnd(i)+(t%DAY)/DAY)%1)*W;c.fillRect(x,rnd(i+200)*hz*.95,r,r)}c.globalAlpha=1;
+ const X=h=>W*(.5+h/225),Y=q=>hz-sin(q)*hz*.86,sr=S*.032;
+ c.save();c.beginPath();c.rect(0,0,W,hz);c.clip();
+ if(a>-14&&a<12){const gx=X(k.s.h),q=c.createRadialGradient(gx,hz,0,gx,hz,W*.75),z=.55*(1-Math.abs(a+1)/13);if(z>0){q.addColorStop(0,`rgba(255,170,90,${z})`);q.addColorStop(1,'rgba(255,150,90,0)');c.fillStyle=q;c.fillRect(0,0,W,hz)}}
+ if(k.m.alt>-3)moonAt(X(k.m.h),Y(k.m.alt),sr*.95,k.m,s2);
+ if(a>-4){const x=X(k.s.h),y=Y(a),q=c.createRadialGradient(x,y,sr,x,y,sr*5);q.addColorStop(0,'rgba(255,244,205,.6)');q.addColorStop(1,'rgba(255,244,205,0)');c.fillStyle=q;c.fillRect(x-sr*5,y-sr*5,sr*10,sr*10);E(x,y,sr,sr,a<8?mix('#ff7a48','#fff6d8',Math.max(0,(a+1)/9)):'#fff9e2')}
+ const wt=wet(),dull=wt&&wt!=='晴れ';if(dull){c.globalAlpha=.38;c.fillStyle=L('#aebbc2',.85);c.fillRect(0,0,W,hz);c.globalAlpha=1}
+ for(let i=0;i<(dull?10:4);i++){const cx=((rnd(i+31)+(still?0:T*.0012)+t/DAY*.7)%1)*W*1.5-W*.25,cy=hz*(i<4?.6+.09*i:.1+.075*(i-4)),r=S*((i<4?.022:.034)+.008*rnd(i));c.globalAlpha=.25+.5*lit;const q=mix(mix(s2,s3,.5),'#ffffff',.55*lit+.05);c.fillStyle=q;c.beginPath();for(const[u,v,z]of[[-2.4,.3,.7],[-1.2,0,1.05],[.2,-.35,1.35],[1.6,.1,1],[2.7,.35,.65]]){c.moveTo(cx+u*r+z*r,cy+v*r);c.arc(cx+u*r,cy+v*r,z*r,0,7)}c.rect(cx-2.6*r,cy+.3*r,5.4*r,.7*r);c.fill('nonzero')}c.globalAlpha=1;
+ c.restore();
+ // 遠い島
+ P(mix(s3,L('#3f6f86'),.55),()=>{c.moveTo(0,hz+1);c.lineTo(0,hz-S*.018);c.bezierCurveTo(W*.07,hz-S*.05,W*.13,hz-S*.03,W*.2,hz-S*.034);c.bezierCurveTo(W*.27,hz-S*.03,W*.31,hz-S*.008,W*.38,hz+1)});
+ // 砂浜
+ g=c.createLinearGradient(0,hz,0,Ht);g.addColorStop(0,L('#d8c9a4'));g.addColorStop(.6,L('#eedfbd'));g.addColorStop(1,L('#fbf1d9'));c.fillStyle=g;c.fillRect(0,hz,W,Ht-hz);
+ const wl=(x,o)=>yw+o+Math.sin(x/W*5+1)*Ht*.010+(still?0:Math.sin(x/W*11+T*.7)*Ht*.0028);
+ const edge=o=>{c.moveTo(0,hz);for(let i=0;i<=40;i++)c.lineTo(W*i/40,wl(W*i/40,o));c.lineTo(W,hz)};
+ P(L('#c9b58d'),()=>edge(Ht*.026));
+ g=c.createLinearGradient(0,hz,0,yw);g.addColorStop(0,w1);g.addColorStop(.45,mix(w1,w2,.45));g.addColorStop(1,w2);c.fillStyle=g;c.beginPath();edge(0);c.fill();
+ c.save();c.beginPath();edge(0);c.clip();
+ for(let i=0;i<34;i++){const f=rnd(i+60)**1.6,y=hz+4+f*(yw-hz),l=W*(.02+.09*f),x=((rnd(i+77)+(still?0:T*.004*(i%2?1:-1)))%1+1)%1*W;c.globalAlpha=.10+.16*f;c.fillStyle='#fff';c.fillRect(x,y,l,1+f*1.5)}
+ const gl=(h,al,col,p)=>{if(al<-1||p<=0)return;for(let i=0;i<26;i++){const f=i/26,y=hz+2+f*(yw-hz)*.8,w=sr*(1.2+f*2.6)*(.5+.5*rnd(i+3+(still?0:Math.floor(T*2.2+rnd(i)*9))));c.globalAlpha=p*(1-f*.8);c.fillStyle=col;c.fillRect(X(h)-w/2+(rnd(i+50)-.5)*sr,y,w,1.6+f*2)}};
+ gl(k.s.h,a,a<9?'#ffd9a0':'#ffffff',a<30?.75:.35);gl(k.m.h,k.m.alt,'#eef2ff',(1-lit)*(1-cos(k.m.el))*.35);c.globalAlpha=1;c.restore();
+ line(`rgba(255,255,255,${.35+.5*lit})`,S*.0045,()=>{for(let i=0;i<=40;i++)c.lineTo(W*i/40,wl(W*i/40,0))});
+ // 干いた浜に出てくるもの
+ const cut=by=>by-Math.max(0,yw-by)*.5,ring=(x,y,w)=>{c.globalAlpha=.6;line(mix(w2,'#ffffff',.6),1.6,()=>c.ellipse(x,y,w,w*.1,0,0,7));c.globalAlpha=1};
+ const nx=EV.find(e=>e.d>=day(t)),left=nx?nx.d-day(t):99;
+ if(nx&&nx.k==='yu'&&left<22)for(let i=0;i<2;i++){const x=((.15+i*.4+(still?0:T*.012))%1.2-.1)*W,y=hz+S*(.03+.035*i);c.save();c.translate(x,y);const s=S*.055;P(L(i?'#1f8a5a':'#c22f2f'),()=>{c.moveTo(-s,-s*.12);c.quadraticCurveTo(0,s*.1,s,-s*.22);c.quadraticCurveTo(s*.7,s*.2,0,s*.2);c.quadraticCurveTo(-s*.7,s*.2,-s,-s*.12)});for(let j=-3;j<4;j++)E(j*s*.2,-s*.08,s*.06,s*.09,L('#ffe9c4'));c.restore()}
+ const co=[[.47,.675,.02],[.55,.69,.026],[.66,.682,.022],[.8,.69,.024],[.9,.71,.03],[.42,.715,.026],[.6,.735,.03],[.06,.72,.028],[.74,.755,.024]];
+ const drawCo=([x,y,h],i)=>{const by=Ht*y,ct=cut(by),r=S*h,X0=W*x;if(by-ct>r*1.0){if(lit>.4){c.globalAlpha=.22;E(X0,ct+r*.6,r*1.5,r*.35,'#0b5e6e');c.globalAlpha=1}return}if(yw<by)E(X0,by,r*1.9,r*.28,mix(w2,L('#c9b58d'),.25));c.save();c.beginPath();c.rect(0,0,W,ct);c.clip();P(L(['#a5785e','#8f8a62','#b0705e'][i%3]),()=>{c.moveTo(X0-r*1.3,by);c.quadraticCurveTo(X0-r*1.2,by-r,X0-r*.3,by-r*.92);c.quadraticCurveTo(X0+r*.3,by-r*1.2,X0+r*.7,by-r*.75);c.quadraticCurveTo(X0+r*1.35,by-r*.6,X0+r*1.35,by)});E(X0-r*.35,by-r*.72,r*.45,r*.12,L('#d3b08e'));c.restore();if(ct<by)ring(X0,ct,r*1.3)};
+ co.slice(0,6).forEach(drawCo);
+ const ry=Ht*.715,rc=cut(ry);if(yw<ry)E(W*.22,ry,S*.12,S*.012,L('#a8966f'));rock(W*.22,ry,S*.2,S*.2,rc);if(rc<ry)ring(W*.22,rc,S*.066);
+ co.slice(6).forEach((q,i)=>drawCo(q,i+6));
+ for(const[i,q]of[[.5,.845],[.37,.79],[.62,.87],[.94,.835],[.33,.86]].entries()){const y=Ht*q[1],x=W*q[0]+(still?0:Math.sin(T*.4+i*2)*W*.015);if(y>yw+Ht*.035){const r=S*.0085;[-1,1].forEach(q=>{line(L('#b8452f'),r*.3,()=>{for(let j=-1;j<2;j++){c.moveTo(x,y);c.lineTo(x+q*r*1.9,y+j*r*.6+r*.4)}});E(x+q*r*1.6,y-r*.9,r*.5,r*.4,L('#e2603f'));E(x+q*r*.35,y-r*.95,r*.17,r*.17,'#1a1a1a')});E(x,y,r*1.15,r*.8,L('#e2603f'))}}
+ const by=Ht*.8,fl=yw>by+Ht*.012,bs=S*.125,bx=W*.7;if(!fl)E(bx,by+bs*.17,bs*.95,bs*.07,L('#b7a27a'));
+ sabani(bx,fl?cut(by)+(still?0:Math.sin(T*1.1)*2):by,bs,fl?(still?0:Math.sin(T*.8)*.025):-.07,nx&&nx.k==='so'&&left<16,T);if(fl)ring(bx,cut(by)+bs*.13,bs*.8);
+ if(wt==='雨')line(`rgba(225,240,248,${.35+.2*lit})`,1.3,()=>{for(let i=0;i<90;i++){const x=rnd(i+700)*W*1.1,y=((rnd(i+800)+(still?0:T*(.9+.3*rnd(i))))%1)*Ht;c.moveTo(x,y);c.lineTo(x-S*.006,y+S*.03)}});
+ // 石垣
+ const wy=Ht*.925,rh=(Ht-wy)/2+1;c.fillStyle=L('#6f6858');c.fillRect(0,wy,W,Ht-wy);for(let r=0;r<2;r++)for(let i=-1,x=-(r*S*.05);x<W;i++){const w=S*(.075+.05*rnd(i+r*40+5));P(L(['#b9ae96','#a89d86','#c6bca5'][(i+r+3)%3]),()=>c.roundRect(x+1.5,wy+r*rh+1.5,w-3,rh-3,5));x+=w}
+ c.fillStyle=L('#d8cfb9');c.fillRect(0,wy-Ht*.006,W,Ht*.012);
+ if(nx&&left<22){const u=S*.12*(.72+.28*(1-left/22));OBJ[nx.k](Math.max(W*.2,u*1.1),wy-Ht*.004,u,still?0:T)}
+ return{a,k,nx,left}}
+
+let off=0,play=0,last=0,cache={},busy=0;
+const clampT=t=>Math.max(BEG,Math.min(END,t)),cur=()=>clampT(Date.now()+off);
+const p2=n=>String(n).padStart(2,'0'),hm=t=>{const d=new Date(t+9*H+3e4);return d.getUTCHours()+':'+p2(d.getUTCMinutes())};
+function text(t){
+ const w=words(t),lu=lunar(t),d=new Date(t+9*H);
+ $('say').innerHTML=w.o.slice(0,2).map(s=>s.split('、').map((q,i,a)=>`<span${i?' class="in"':''}>${q}${i<a.length-1?'、':''}</span>`).join('')).join('');
+ const ink=w.k.s.alt>3?'#08283a':'#fff9ec';$('say').style.color=$('koyomi').style.color=ink;$('say').style.textShadow=$('koyomi').style.textShadow=w.k.s.alt>3?'0 0 10px #ffffff88':'0 0 10px #0a123088';
+ $('koyomi').innerHTML=`${kan(d.getUTCMonth()+1)}月${kan(d.getUTCDate())}日　${'日月火水木金土'[d.getUTCDay()]}曜日`+(lu?`<br>旧暦　${lu.m<0?'閏':''}${Math.abs(lu.m)===1?'正':kan(Math.abs(lu.m))}月${kan(lu.d)}日`:'');
+ const n=EV.find(e=>e.d>=day(t)),q=n?n.d-day(t):99,a=w.k.s.alt;
+ $('ev').textContent=q<22?(q?`${F[n.k][0]}まで、あと${kan(q)}日`:off?`${F[n.k][0]}の日`:`きょうは、${F[n.k][0]}`):a<-1?'夜の海です':w.n.hi?'潮が満ちてくる海です':'潮が引いていく海です';
+ $('ask').innerHTML=(q<22?ASK[n.k]:a<-1?'夜の浜で、遊んだことはありますか。':(w.n.hi?SEA1:SEA2)[day(t)%3]).replace(/[^、]+、?/g,'<span>$&</span>');
+ $('now').setAttribute('aria-pressed',!off);top(t)}
+// 天気: 気象庁ホームページの予報(府県予報区 471000 = 沖縄本島地方)を直接読む
+let fc=null,wmsg='天気を調べています',wAt=0;
+const main=s=>(s.match(/^\s*(晴れ|くもり|雨|雪|雷)/)||[])[1]||'';
+const URLJ='https://www.jma.go.jp/bosai/forecast/data/forecast/471000.json';
+function parse(j){// [0]=3日予報(天気, 降水確率, 気温) [1]=週間予報
+ const o={},ts=j[0].timeSeries,D=x=>new Date(Date.parse(x)+9*H),k=x=>D(x).getUTCMonth()+1+'/'+D(x).getUTCDate(),pick=(q,n)=>q.areas.find(a=>a.area.name.includes(n))||q.areas[0];
+ const w=pick(ts[0],'中南部');ts[0].timeDefines.forEach((d,i)=>{const m=main(w.weathers?.[i]||'');if(m)o[k(d)]={w:m,hi:null,p:[]}});
+ if(ts[1]){const p=pick(ts[1],'中南部').pops||[];ts[1].timeDefines.forEach((d,i)=>{if(p[i]!==''&&p[i]!=null)o[k(d)]?.p.push([D(d).getUTCHours(),+p[i]])})}
+ if(ts[2]){const v=pick(ts[2],'那覇').temps||[];ts[2].timeDefines.forEach((d,i)=>{if(D(d).getUTCHours()===9&&v[i]!==''&&v[i]!=null&&o[k(d)])o[k(d)].hi=+v[i]})}
+ const wk=j[1]?.timeSeries?.[1];if(wk){const v=pick(wk,'那覇').tempsMax||[];wk.timeDefines.forEach((d,i)=>{const q=o[k(d)];if(q&&q.hi==null&&v[i])q.hi=+v[i]})}
+ const d=D(j[0].reportDatetime);return Object.keys(o).length?{o,at:+d-9*H,is:k(j[0].reportDatetime)+' '+d.getUTCHours()+':'+p2(d.getUTCMinutes())}:null}
+const key=t=>{const d=new Date(t+9*H);return d.getUTCMonth()+1+'/'+d.getUTCDate()};
+const wet=()=>!off&&fc?.o[key(Date.now())]?.w||'';
+function icon(w){const g=$('ic').getContext('2d');g.setTransform(1.5,0,0,1.5,0,0);g.clearRect(0,0,96,96);const e=(x,y,r,k)=>{g.fillStyle=k;g.beginPath();g.arc(x,y,r,0,7);g.fill()};
+ if(w==='晴れ'){g.strokeStyle='#e8702a';g.lineWidth=6;g.lineCap='round';for(let i=0;i<8;i++){const a=i*Math.PI/4;g.beginPath();g.moveTo(48+Math.cos(a)*31,48+Math.sin(a)*31);g.lineTo(48+Math.cos(a)*41,48+Math.sin(a)*41);g.stroke()}e(48,48,22,'#e8702a')}
+ else{const y=w==='くもり'?10:0,k=w==='くもり'?'#7d929e':'#5c7482';e(30,46+y,16,k);e(50,36+y,21,k);e(70,47+y,15,k);g.fillStyle=k;g.fillRect(30,42+y,40,20);if(w!=='くもり'){g.strokeStyle='#1f7fc4';g.lineWidth=5;g.lineCap='round';for(let i=0;i<3;i++){g.beginPath();g.moveTo(34+i*16,70);g.lineTo(29+i*16,84);g.stroke()}}}}
+function top(t){const d=new Date(t+9*H),h=d.getUTCHours();
+ if(off){$('clock').textContent='行事の日の海';$('clock').style.fontSize='clamp(25px,6.8vw,44px)';$('wx').hidden=true;$('src').textContent='見本の景色です。今の時刻と天気は「今の海」で出ます。';return}
+ $('clock').style.fontSize='';$('clock').innerHTML=`<small>${h<12?'午前':'午後'}</small>${h%12}:${p2(d.getUTCMinutes())}`;
+ const f=fc?.o[key(t)],n=fc?.o[key(t+DAY)];$('wx').hidden=!f;
+ if(!f){$('src').textContent=fc?'今日の天気が、予報の中に見つかりません':wmsg;return}
+ icon(f.w);$('w1').textContent=f.w;const p=f.p.filter(v=>v[0]<=h).pop();
+ $('w2').textContent=h<17&&f.hi!=null?`最高 ${f.hi}℃`:n?`あした ${n.w}${n.hi!=null?' '+n.hi+'℃':''}`:'';
+ $('src').textContent=`那覇${p?'　雨の見込み '+p[1]+'%':''}　気象庁 ${fc.is}発表を加工${t-wAt>18*H?'（古い予報です）':''}`}
+const KEEP='umi-tokei-tenki';
+try{const q=JSON.parse(localStorage.getItem(KEEP));if(q?.o&&Date.now()-q.at<2*DAY){fc=q;wAt=q.at}}catch{}
+let tried=0;async function weather(){tried=Date.now();
+ try{const x=await fetch(URLJ,{cache:'no-cache'});if(!x.ok)throw 0;const z=parse(await x.json());if(z){fc=z;wAt=z.at;try{localStorage.setItem(KEEP,JSON.stringify(z))}catch{}}else wmsg='天気の予報を読み取れませんでした'}
+ catch{wmsg=navigator.onLine?'天気を取れませんでした。あとで、また試します':'インターネットにつながると、天気が出ます'}busy=1}
+weather();setInterval(()=>{if(!document.hidden)weather()},18e5);
+addEventListener('online',weather);document.addEventListener('visibilitychange',()=>{if(!document.hidden){busy=1;if(Date.now()-tried>6e5)weather()}});
+if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+function size(){const r=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;Ht=cv.clientHeight;cv.width=W*r;cv.height=Ht*r;c.setTransform(r,0,0,r,0,0);busy=1}
+let tx=0;
+function frame(T){const dt=Math.min(100,T-last);if(dt>30||busy){last=T;if(play){off+=dt*2400;if(Date.now()+off>END)play=0}
+ const t=cur();if(!still||busy||play||T-tx>2e4){draw(t,T/1000)}if(T-tx>(play?250:5e3)||busy){text(t);tx=T}busy=0}requestAnimationFrame(frame)}
+const go=t=>{off=clampT(t)-Date.now();busy=1};
+const ro=new ResizeObserver(size);ro.observe(cv);size();
+let idle;// 行事を見たあと、五分さわらなければ今の海に戻る
+const home=()=>{clearTimeout(idle);off=0;busy=1};
+$('now').onclick=home;
+// 絵を画面いっぱいに。端末が全画面に対応していなくても、ページの中では広がる
+let fs=false,tipT,wl;const awake=async v=>{try{if(v)wl=await navigator.wakeLock?.request('screen');else{await wl?.release();wl=null}}catch{}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&document.body.classList.contains('full'))awake(true)});
+const full=v=>{document.body.classList.toggle('full',v);awake(v);clearTimeout(tipT);$('tip').textContent=v?'絵を押すと、もどります':'';$('tip').classList.toggle('on',v);if(v)tipT=setTimeout(()=>$('tip').classList.remove('on'),3500);
+ try{if(v)document.documentElement.requestFullscreen?.().then(()=>{fs=true}).catch(()=>{});else if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch{}};
+$('big').onclick=()=>full(!document.body.classList.contains('full'));
+$('sea').onclick=$('big').onclick;
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&fs){fs=false;full(false)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')full(false)});
+$('fes').onclick=()=>{const t=cur(),n=EV.find(e=>e.d>day(t));if(n){go(d0(n.d)+(['un','uk','jy'].includes(n.k)?19.3:10)*H);clearTimeout(idle);idle=setTimeout(home,3e5)}};
+self.clockTest={parse,sky,tide,turn,cross,shio,lunar,words,go,d0,day,dn};
+requestAnimationFrame(frame);
+}
+</script></body></html>
